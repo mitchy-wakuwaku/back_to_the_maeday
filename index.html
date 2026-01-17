@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Back to the Maeday!</title>
+
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    background: radial-gradient(circle, #0b0b1a, #000);
+    color: #fff;
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  /* ロゴ */
+  .logo {
+    max-width: 90%;
+    width: 520px;
+    margin: 10px auto 20px;
+    display: block;
+  }
+
+  /* 日付表示 */
+  .date {
+    font-size: 36px;
+    margin: 30px 0;
+    letter-spacing: 1px;
+  }
+
+  /* ボタン */
+  button {
+    font-size: 18px;
+    padding: 10px 24px;
+    border-radius: 30px;
+    border: none;
+    cursor: pointer;
+    background: #ffcc00;
+    color: #000;
+    font-weight: bold;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* 補足メモ */
+  .memo {
+    margin-top: 30px;
+    font-size: 13px;
+    opacity: 0.8;
+  }
+
+  /* 履歴表示 */
+  .history {
+    margin-top: 40px;
+    font-size: 13px;
+    opacity: 0.85;
+    line-height: 1.6;
+  }
+
+  /* 日付チカチカ（時空揺れ） */
+  .effect {
+    animation: flicker 0.15s infinite alternate;
+  }
+
+  /* ロゴ震え（ワープ中） */
+  .warp {
+    animation: warp 0.12s infinite alternate;
+  }
+
+  @keyframes flicker {
+    from { opacity: 0.6; }
+    to   { opacity: 1; }
+  }
+
+  @keyframes warp {
+    from {
+      transform: translate(-1px, -1px) rotate(-0.3deg);
+    }
+    to {
+      transform: translate(1px, 1px) rotate(0.3deg);
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<img src="back_to_the_maeday.png" alt="Back to the Maeday" class="logo">
+
+<p>どの金曜日にタイムスリップする…？</p>
+
+<div id="date" class="date">----</div>
+
+<button id="btn">⚡ タイムスリップ開始！</button>
+
+<div class="memo">
+  ※ 2021/12/31〜2022/7/29 は週刊NEWS休刊期間のため除外
+</div>
+
+<!-- ▼▼▼ タイムスリップ済み日付（ここを手動で編集） ▼▼▼ -->
+<div id="travelled-data" style="display:none;">
+2023-10-20 <!-- ピマズン21日まで延長 ！ -->
+2024-06-07 <!-- 梅雨に入ったら、お部屋で読書がいいんじゃない？ -->
+2020-12-18 <!-- 公開間近！「ぬけだ荘ラジオ」も待ち遠しい週刊NEWS -->
+2021-09-03 <!-- 前デは非デザイナーの自分でも十二分に楽しめる場所 -->
+2021-12-24 <!-- やっぱりフリモクって大事よね！！ -->
+2021-01-29 <!-- 1月の前デ定例会は、相席食堂のプロデューサー高木伸也さんをお迎えしました！ -->
+2023-01-27 <!-- 寒い日こそ、前デで遊ぼう。 -->
+2023-04-07 <!-- 前デの日常風景も常に新しい -->
+</div>
+<!-- ▲▲▲ 1行＝1日付（YYYY-MM-DD） ▲▲▲ -->
+
+<div id="history" class="history"></div>
+
+<script>
+  const startDate = new Date("2018-03-09");
+  const today = new Date();
+
+  // 休刊期間
+  const breakStart = new Date("2021-12-31");
+  const breakEnd   = new Date("2022-07-29");
+
+  const dateEl = document.getElementById("date");
+  const btn = document.getElementById("btn");
+  const logo = document.querySelector(".logo");
+  const historyEl = document.getElementById("history");
+
+  /* =========================
+     タイムスリップ済み日付取得
+     ========================= */
+  function getTravelledDates() {
+    const el = document.getElementById("travelled-data");
+    return el.textContent
+      .split("\n")
+      .map(d => d.trim())
+      .filter(d => d !== "");
+  }
+
+  /* =========================
+     有効な金曜日一覧を生成
+     ========================= */
+  function getValidFridays() {
+    const fridays = [];
+    const d = new Date(startDate);
+
+    while (d <= today) {
+      if (d.getDay() === 5) { // 金曜日
+        if (!(d >= breakStart && d <= breakEnd)) {
+          fridays.push(new Date(d));
+        }
+      }
+      d.setDate(d.getDate() + 1);
+    }
+    return fridays;
+  }
+
+  const fridays = getValidFridays();
+
+  /* =========================
+     未訪問の金曜日だけ取得
+     ========================= */
+  function getAvailableFridays() {
+    const travelled = getTravelledDates();
+    return fridays.filter(d => {
+      const key = d.toISOString().slice(0, 10);
+      return !travelled.includes(key);
+    });
+  }
+
+  function formatDate(d) {
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（金）`;
+  }
+
+  /* =========================
+     履歴表示
+     ========================= */
+  function renderHistory() {
+    const dates = getTravelledDates();
+
+    if (dates.length === 0) {
+      historyEl.textContent = "まだタイムスリップしていません";
+      return;
+    }
+
+    historyEl.innerHTML = `
+      <strong>🕰 タイムスリップ済み</strong><br>
+      ${dates.map(d => `・${d}`).join("<br>")}
+    `;
+  }
+
+  renderHistory();
+
+  /* =========================
+     タイムスリップ実行
+     ========================= */
+  btn.onclick = () => {
+    const available = getAvailableFridays();
+
+    if (available.length === 0) {
+      dateEl.textContent = "すべてのMaedayを巡りました！";
+      return;
+    }
+
+    btn.disabled = true;
+    dateEl.classList.add("effect");
+    logo.classList.add("warp");
+
+    const interval = setInterval(() => {
+      const random = available[Math.floor(Math.random() * available.length)];
+      dateEl.textContent = formatDate(random);
+    }, 100);
+
+    setTimeout(() => {
+      clearInterval(interval);
+
+      const finalDate = available[Math.floor(Math.random() * available.length)];
+      dateEl.textContent = formatDate(finalDate);
+
+      dateEl.classList.remove("effect");
+      logo.classList.remove("warp");
+      btn.disabled = false;
+    }, 3000);
+  };
+</script>
+
+</body>
+</html>
